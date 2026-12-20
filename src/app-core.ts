@@ -259,12 +259,21 @@ export function createAppWithStore(
       typeof _err?.status === "number" && [400, 413].includes(_err.status)
         ? _err.status
         : 500;
+    if (status !== 500)
+      console.error("Rejected request", _req.method, _req.path, _err?.type);
+    const reason: Record<string, string> = {
+      "entity.parse.failed": "Malformed request body",
+      "entity.too.large": "Request body too large",
+      "request.size.invalid": "Request body length mismatch",
+      "request.aborted": "Request aborted by client",
+      "parameters.too.many": "Too many form parameters",
+    };
     if (!res.headersSent)
       res.status(status).json({
         error:
           status === 500
             ? "Request failed; check configuration and upstream availability"
-            : "Invalid or oversized request",
+            : (reason[_err?.type] ?? "Invalid or oversized request"),
       });
   };
   app.use(errors);
